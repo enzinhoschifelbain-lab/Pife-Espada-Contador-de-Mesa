@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Pife & Espadas — Lego Super Heroes Edition</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+        button { cursor: pointer; border: none; font-weight: 700; transition: transform 0.1s, opacity 0.2s; }
+        button:active { transform: scale(0.96); }
+        select, input { outline: none; font-family: inherit; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px; z-index: 100;
+        }
+        .hidden { display: none !important; }
+        .modal-box {
+            background: #1e293b; border: 2px solid #334155;
+            border-radius: 20px; max-width: 440px; width: 100%;
+            padding: 24px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.6);
+        }
+
+        .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+        .mode-card {
+            background: #0f172a; border: 2px solid #334155; border-radius: 14px;
+            padding: 16px 10px; cursor: pointer; display: flex; flex-direction: column;
+            align-items: center; gap: 6px; color: #cbd5e1;
+        }
+        .mode-card.active { border-color: #38bdf8; background: #1e293b; color: #fff; }
+        .btn-ok {
+            width: 100%; padding: 14px; background: #38bdf8; color: #0f172a;
+            border-radius: 12px; font-size: 16px; font-weight: 800;
+        }
+
+        header {
+            background: #1e293b; border-bottom: 2px solid #0f172a;
+            padding: 14px 16px; position: sticky; top: 0; z-index: 40;
+        }
+        .header-inner {
+            max-width: 1024px; margin: 0 auto; display: flex;
+            flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .badges-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .badge-mode {
+            font-size: 11px; padding: 4px 10px; border-radius: 999px;
+            background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);
+        }
+
+        /* MANOPLA DO INFINITO */
+        .gauntlet-container { position: relative; }
+        .btn-gauntlet {
+            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 50%, #9333ea 100%);
+            color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 14px;
+            font-weight: 800; border: 2px solid #facc15; display: flex; align-items: center; gap: 6px;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+        .gauntlet-dropdown {
+            position: absolute; right: 0; top: 48px; background: #1e293b;
+            border: 2px solid #f59e0b; border-radius: 16px; width: 330px; padding: 16px;
+            display: flex; flex-direction: column; gap: 10px; box-shadow: 0 15px 25px rgba(0,0,0,0.7);
+            z-index: 50; max-height: 84vh; overflow-y: auto;
+        }
+        .gauntlet-item { display: flex; flex-direction: column; gap: 5px; text-align: left; font-size: 13px; color: #cbd5e1; }
+        .gauntlet-item select, .gauntlet-item input { background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 8px; padding: 7px; font-weight: 700; width: 100%; }
+        .btn-g-action { background: #334155; color: #cbd5e1; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 700; border: 1px solid #475569; text-align: center; text-decoration: none; display: block; }
+        .btn-g-danger { background: #991b1b; color: #fee2e2; border-color: #b91c1c; }
+        .yt-embed-box {
+            width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px;
+            overflow: hidden; border: 1px solid #475569; margin-top: 4px;
+        }
+        .yt-embed-box iframe { width: 100%; height: 100%; border: 0; display: block; }
+        .music-nav-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+        .btn-music-nav { background: #0284c7; color: #fff; padding: 7px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+        .fallback-yt-link { font-size: 11px; color: #38bdf8; text-align: right; text-decoration: underline; margin-top: 2px; }
+        .file-warning { font-size: 11px; color: #fbbf24; background: rgba(251, 191, 36, 0.12); padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(251, 191, 36, 0.35); }
+
+        main { max-width: 1024px; width: 100%; margin: 0 auto; padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+        .fichas-panel {
+            background: #1e293b; border: 2px solid #334155;
+            border-radius: 16px; padding: 14px; display: flex; flex-wrap: wrap;
+            align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .unit-inputs { display: flex; flex-wrap: wrap; gap: 10px; }
+        .unit-item {
+            background: #0f172a; border: 1px solid #334155;
+            padding: 6px 10px; border-radius: 10px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #cbd5e1;
+        }
+
+        /* PAINEL DA IA / VOZ */
+        .ai-bar {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #f59e0b; border-radius: 16px; padding: 14px 18px;
+            display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.2);
+        }
+        .btn-mic {
+            background: #f59e0b; color: #0f172a; width: 48px; height: 48px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+            border: 2px solid #facc15; animation: pulse 2s infinite;
+        }
+        .btn-mic.listening { background: #ef4444; color: #fff; border-color: #fca5a5; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+            70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+        .ai-input {
+            flex: 1; background: #0f172a; border: 1px solid #475569; color: #fff;
+            padding: 10px 14px; border-radius: 10px; font-size: 14px; width: 100%;
+        }
+        .btn-ai-send { background: #f59e0b; color: #0f172a; padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; }
+        .ai-feedback { font-size: 12px; color: #f59e0b; margin-top: 6px; padding-left: 4px; font-weight: 700; }
+
+        .draw-panel {
+            background: #1e293b; border: 2px solid #334155;
+            border-radius: 16px; padding: 16px; display: flex; flex-wrap: wrap;
+            align-items: center; justify-content: space-between; gap: 14px;
+        }
+        .card-visual {
+            width: 60px; height: 88px; background: #fff; color: #0f172a;
+            border-radius: 10px; border: 2px solid #000; padding: 6px;
+            display: flex; flex-direction: column; justify-content: space-between; font-weight: 800;
+        }
+        .btn-draw {
+            background: #38bdf8; color: #0f172a; padding: 12px 18px;
+            border-radius: 12px; font-size: 15px; font-weight: 800; border: 1px solid #0ea5e9;
+        }
+        .red-suit { color: #e11d48; }
+        .black-suit { color: #000; }
+
+        .history-box {
+            background: #1e293b; border: 2px solid #334155;
+            border-radius: 12px; padding: 10px 14px;
+        }
+        .history-list { display: flex; gap: 8px; overflow-x: auto; padding-top: 8px; min-height: 36px; align-items: center; }
+        .history-chip {
+            background: #fff; padding: 4px 8px; border-radius: 6px; font-size: 12px;
+            font-weight: 800; flex-shrink: 0; border: 1px solid #000;
+        }
+
+        /* GRADE DE JOGADORES */
+        .players-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+        
+        .player-card {
+            background-color: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 18px;
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+            position: relative;
+            min-height: 250px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+        .player-card.leader { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.75); }
+
+        .player-avatar-bg {
+            position: absolute; top: 0; right: 0; bottom: 0; width: 58%;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0.88; z-index: 1; pointer-events: none; padding: 4px;
+        }
+        .player-avatar-bg svg {
+            width: 100%; height: 100%; object-fit: contain;
+            filter: drop-shadow(0 6px 14px rgba(0,0,0,0.95));
+        }
+
+        .player-left-panel {
+            position: relative; z-index: 2; width: 65%; padding: 12px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+            background: linear-gradient(90deg, rgba(15,23,42,0.99) 0%, rgba(15,23,42,0.96) 78%, rgba(15,23,42,0.05) 100%);
+        }
+
+        .player-top { display: flex; flex-direction: column; gap: 6px; }
+        .name-row { display: flex; align-items: center; gap: 6px; }
+        .player-name-input {
+            width: 100%; background: rgba(30, 41, 59, 0.95); border: 1px solid #475569; color: #fff;
+            padding: 6px 8px; border-radius: 8px; font-size: 14px; font-weight: 700;
+        }
+        .btn-hero-open {
+            align-self: flex-start; background: rgba(15, 23, 42, 0.9); color: #38bdf8;
+            border: 1px solid #38bdf8; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;
+        }
+
+        .balance-bar {
+            background: rgba(30, 41, 59, 0.95); border: 1px solid #475569;
+            border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
+        }
+        .balance-top-row { display: flex; justify-content: space-between; align-items: center; }
+        .base-input {
+            width: 75px; background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8;
+            font-size: 13px; font-weight: 800; text-align: center; border-radius: 6px; padding: 2px;
+        }
+        .bal-btns { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
+        .btn-bal-plus { background: #0284c7; color: #fff; padding: 2px 5px; border-radius: 4px; font-size: 10px; }
+        .btn-bal-minus { background: #991b1b; color: #fee2e2; padding: 2px 5px; border-radius: 4px; font-size: 10px; }
+
+        .counters-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .counter-box {
+            background: rgba(30, 41, 59, 0.92); border: 1px solid #475569; border-radius: 10px;
+            padding: 6px; display: flex; flex-direction: column; align-items: center;
+            justify-content: space-between; position: relative;
+        }
+        .btn-minus-score {
+            position: absolute; top: 4px; left: 4px; background: #0f172a; color: #cbd5e1;
+            width: 20px; height: 20px; border-radius: 5px; font-size: 11px; border: 1px solid #475569;
+        }
+        .score-num { font-size: 24px; font-weight: 800; color: #fff; margin: 2px 0; }
+        .btn-plus-score {
+            width: 100%; padding: 5px 2px; background: #0284c7; color: #fff;
+            border-radius: 6px; font-size: 11px; border: 1px solid #0ea5e9;
+        }
+
+        .hero-tag {
+            position: absolute; bottom: 8px; right: 8px; z-index: 2;
+            background: rgba(15, 23, 42, 0.92); color: #e2e8f0; font-size: 10px;
+            font-weight: 700; padding: 3px 7px; border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2); max-width: 140px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .hero-form { display: flex; flex-direction: column; gap: 12px; text-align: left; margin: 14px 0; }
+        .hero-form label { display: block; font-size: 12px; color: #cbd5e1; font-weight: 700; margin-bottom: 4px; }
+        .hero-form select {
+            width: 100%; background: #0f172a; color: #fff; border: 1px solid #475569;
+            padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 700;
+        }
+
+        .btn-podium {
+            align-self: center; background: #38bdf8; color: #0f172a; padding: 14px 24px;
+            border-radius: 14px; font-size: 15px; font-weight: 800; margin: 8px 0 20px; border: 1px solid #0ea5e9;
+        }
+        .podium-item {
+            background: #0f172a; border: 1px solid #334155; border-radius: 12px;
+            padding: 10px 14px; display: flex; align-items: center; gap: 12px; text-align: left; margin-bottom: 8px;
+        }
+        .podium-item.first { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+        footer { text-align: center; padding: 14px; font-size: 12px; color: #64748b; border-top: 1px solid #1e293b; }
+    </style>
+</head>
+<body>
+
+    <div id="setup-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div style="font-size: 38px;">🦾</div>
+            <h2 style="font-size: 22px; margin-top: 6px; color: #fff;">Pife & Espadas</h2>
+            <p style="font-size: 13px; color: #94a3b8; margin-top: 4px;">Escolha o modo da partida:</p>
+            <div class="mode-grid">
+                <div id="card-fichas" class="mode-card active" onclick="chooseMode('fichas')">
+                    <span style="font-size: 28px;">🪙</span>
+                    <strong style="font-size: 14px;">Com Fichas</strong>
+                </div>
+                <div id="card-lazer" class="mode-card" onclick="chooseMode('lazer')">
+                    <span style="font-size: 28px;">🎮</span>
+                    <strong style="font-size: 14px;">Apenas Lazer</strong>
+                </div>
+            </div>
+            <button type="button" class="btn-ok" onclick="initAudioContext(); startGame()">OK - Iniciar Partida ▶</button>
+        </div>
+    </div>
+
+    <div id="hero-modal" class="modal-overlay hidden">
+        <div class="modal-box" style="max-width: 380px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+                <h3 style="font-size: 16px; color: #fff;">🧱 Escolher Bonequinho LEGO</h3>
+                <button type="button" onclick="closeHeroModal()" style="background: none; color: #cbd5e1; font-size: 18px;">✕</button>
+            </div>
+            <div class="hero-form">
+                <div class="form-group">
+                    <label>Herói / Vilão:</label>
+                    <select id="hero-select"></select>
+                </div>
+            </div>
+            <button type="button" class="btn-ok" onclick="saveHeroSelection()">Confirmar ✔</button>
+        </div>
+    </div>
+
+    <header>
+        <div class="header-inner">
+            <div class="badges-group">
+                <span style="font-size: 22px;">🃏</span>
+                <h1 style="font-size: 18px; color: #fff;">Pife & Espadas</h1>
+                <span id="badge-mode" class="badge-mode">🪙 Com Fichas</span>
+            </div>
+
+            <div class="gauntlet-container">
+                <button type="button" class="btn-gauntlet" onclick="initAudioContext(); toggleGauntletMenu()">🦾 Manopla do Infinito</button>
+                <div id="gauntlet-dropdown" class="gauntlet-dropdown hidden">
+                    <div class="gauntlet-item">
+                        <label style="color: #f59e0b; font-weight: 700;">Jogadores:</label>
+                        <select id="player-count-menu" onchange="changePlayerCount(this.value)">
+                            <option value="2">2 Jogadores</option>
+                            <option value="3">3 Jogadores</option>
+                            <option value="4" selected>4 Jogadores</option>
+                            <option value="5">5 Jogadores</option>
+                            <option value="6">6 Jogadores</option>
+                            <option value="7">7 Jogadores</option>
+                            <option value="8">8 Jogadores</option>
+                        </select>
+                    </div>
+
+                    <div class="gauntlet-item">
+                        <label style="color: #38bdf8; font-weight: 700;">🪙 Valor do Pife (R$):</label>
+                        <input type="number" step="0.25" id="g-pife-val" value="1.00" onchange="syncUnitValues(this.value, 'pife')">
+                    </div>
+
+                    <div class="gauntlet-item">
+                        <label style="color: #38bdf8; font-weight: 700;">🪙 Valor da Espada (R$):</label>
+                        <input type="number" step="0.25" id="g-espada-val" value="0.25" onchange="syncUnitValues(this.value, 'espada')">
+                    </div>
+
+                    <div class="gauntlet-item">
+                        <label style="color: #f59e0b; font-weight: 700;">🎵 Playlist Interna (52 Músicas Reais):</label>
+                        <select id="playlist-select" onchange="changeSong(this.value)"></select>
+                        <div id="file-protocol-warning" class="file-warning hidden">
+                            ⚠️ Você abriu pelo arquivo local (file://). O YouTube dá Erro 153 fora da internet. Publique no GitHub Pages (https://) para tocar dentro do app!
+                        </div>
+                        <div class="yt-embed-box">
+                            <iframe id="yt-player-frame" src="" title="Player de Música" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                        </div>
+                        <div class="music-nav-row">
+                            <button type="button" class="btn-music-nav" onclick="prevSong()">⏮ Anterior</button>
+                            <button type="button" class="btn-music-nav" onclick="nextSong()">⏭ Próxima</button>
+                        </div>
+                        <a id="fallback-yt-link" class="fallback-yt-link" href="#" target="_blank" rel="noopener noreferrer">Abrir vídeo reserva se o canal bloquear embed</a>
+                    </div>
+
+                    <button type="button" id="btn-toggle-img" class="btn-g-action" onclick="toggleImages()">🧱 LEGO Rostos: ON</button>
+                    <button type="button" id="btn-toggle-sound" class="btn-g-action" onclick="initAudioContext(); toggleSoundEffects()">🔊 Sons de Pontuação: ON</button>
+                    <button type="button" id="btn-g-voice" class="btn-g-action" onclick="testVoice()">🗣️ Testar Voz da IA</button>
+                    <button type="button" class="btn-g-action btn-g-danger" onclick="resetGame()">🔄 Reiniciar Jogo</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="ai-bar">
+            <button type="button" id="btn-mic" class="btn-mic" onclick="initAudioContext(); startVoiceRecognition()" title="Falar com a IA">🎙️</button>
+            <div style="flex: 1;">
+                <input type="text" id="ai-input" class="ai-input" placeholder="Ex: 'Flash ganhou espada' ou digite aqui..." onkeydown="if(event.key==='Enter') processAI(this.value)">
+                <div id="ai-feedback" class="ai-feedback">🤖 IA Pronta: clique no microfone ou digite seu comando!</div>
+            </div>
+            <button type="button" class="btn-ai-send" onclick="initAudioContext(); processAI(document.getElementById('ai-input').value)">Enviar ⚡</button>
+        </section>
+
+        <section id="fichas-panel" class="fichas-panel">
+            <div>
+                <strong style="font-size: 14px; color: #38bdf8;">🪙 Unidades Atuais</strong>
+            </div>
+            <div class="unit-inputs">
+                <div class="unit-item">
+                    <span>1 Pife = <strong id="lbl-pife" style="color:#fff">1,00</strong></span>
+                </div>
+                <div class="unit-item">
+                    <span>1 Espada = <strong id="lbl-espada" style="color:#fff">0,25</strong></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="draw-panel">
+            <div>
+                <span style="font-size: 11px; color: #38bdf8; font-weight: 700;">RODADA ATUAL</span>
+                <h2 id="rodada-title" style="font-size: 22px; color: #fff;">Rodada 1</h2>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div class="card-visual">
+                    <span id="c-top" style="font-size: 12px;">?</span>
+                    <span id="c-mid" style="font-size: 24px; text-align: center;">🎴</span>
+                    <span id="c-bot" style="font-size: 12px; align-self: flex-end; transform: rotate(180deg);">?</span>
+                </div>
+                <button type="button" class="btn-draw" onclick="initAudioContext(); drawCard()">🎲 Sortear</button>
+            </div>
+        </section>
+
+        <div class="history-box">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8;">
+                <strong>HISTÓRICO</strong>
+                <span id="hist-count">0 sorteadas</span>
+            </div>
+            <div id="hist-list" class="history-list">
+                <span style="font-size: 12px; color: #64748b;">Nenhuma carta sorteada.</span>
+            </div>
+        </div>
+
+        <section id="players-grid" class="players-grid"></section>
+
+        <button type="button" class="btn-podium" onclick="initAudioContext(); openPodium()">🏆 Ver Pódio Final</button>
+    </main>
+
+    <footer>Pife & Espadas — Lego Super Heroes Edition</footer>
+
+    <div id="podium-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h2 style="font-size: 22px; margin-bottom: 14px; color: #fff;">Pódio Final</h2>
+            <div id="podium-list" style="max-height: 260px; overflow-y: auto;"></div>
+            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                <button type="button" onclick="closePodium()" style="flex: 1; padding: 12px; background: #334155; color: #fff; border-radius: 10px;">Voltar</button>
+                <button type="button" onclick="resetGame()" style="flex: 1; padding: 12px; background: #38bdf8; color: #0f172a; font-weight: 800; border-radius: 10px;">Reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedMode = 'fichas';
+        let currentMode = 'fichas';
+        let rodada = 1;
+        let historyCards = [];
+        let pifeUnit = 1.00;
+        let espadaUnit = 0.25;
+        let editingPlayerId = null;
+        let showImages = true;
+        let soundEffectsEnabled = true;
+        let audioCtx = null;
+        let currentSongIndex = 0;
+        let recognitionInstance = null;
+        const wavCache = new Map();
+
+        const playlist = [
+            { title: "01. The Avengers Main Theme (Alan Silvestri)", url: "https://youtu.be/XNCQZ0wxphY" },
+            { title: "02. Guardians of the Galaxy - Hooked on a Feeling", url: "https://youtu.be/NrI-UBIB8Jk" },
+            { title: "03. Iron Man - Black Sabbath", url: "https://youtu.be/b3-QqGVt-tM" },
+            { title: "04. Thor Ragnarok - Immigrant Song (Led Zeppelin)", url: "https://youtu.be/zJ9dFeZ5344" },
+            { title: "05. Spider-Man Into the Spider-Verse - Sunflower", url: "https://youtu.be/ApXoWvfEYVU?list=RDApXoWvfEYVU" },
+            { title: "06. Black Panther - All the Stars (Kendrick Lamar)", url: "https://youtu.be/EgqVrxPSNgs" },
+            { title: "07. Captain America Civil War - Main Theme", url: "https://youtu.be/tvNEBzNj_TE" },
+            { title: "08. Guardians Vol. 2 - Mr. Blue Sky (ELO)", url: "https://youtu.be/woNqp6jchVI?list=RDwoNqp6jchVI" },
+            { title: "09. Doctor Strange Main Theme (Michael Giacchino)", url: "https://youtu.be/O6Gkdme2bck" },
+            { title: "10. Batman The Dark Knight Suite (Hans Zimmer)", url: "https://youtu.be/iGx5a1ifSDs" },
+            { title: "11. Superman Main Theme (John Williams)", url: "https://youtu.be/78N2SP6JFaI" },
+            { title: "12. The Flash Speed Force Theme", url: "https://youtu.be/OqrsduS3eIo" },
+            { title: "13. WandaVision - Agatha All Along", url: "https://youtu.be/P8u8md-NiHM" },
+            { title: "14. Loki Green Theme Suite", url: "https://youtu.be/yV_76cm2BWU" },
+            { title: "15. Deadpool - Careless Whisper", url: "https://youtu.be/FCd9QSVmbFg" },
+            { title: "16. Wolverine - Bye Bye Bye (NSYNC)", url: "https://youtu.be/VeUiVCb7ZmQ" },
+            { title: "17. Thanos - Porch (Avengers Infinity War)", url: "https://youtu.be/rBkMsmUbLLs" },
+            { title: "18. Guardians Vol. 3 - Creep (Radiohead)", url: "https://youtu.be/Km2i-DG3tjQ" },
+            { title: "19. Spider-Man No Way Home - Arachnoverture", url: "https://youtu.be/xZR_OBVigyE" },
+            { title: "20. Avengers Endgame - Portals Epic Theme", url: "https://youtu.be/F_mhWxOjxp4" },
+            { title: "21. Thor Love and Thunder - Sweet Child O Mine", url: "https://youtu.be/FC2iWPSNzSA" },
+            { title: "22. Captain Marvel - Just A Girl (No Doubt)", url: "https://youtu.be/8Lx8Llz3NNY?list=RD8Lx8Llz3NNY" },
+            { title: "23. Ant-Man Main Theme (Christophe Beck)", url: "https://youtu.be/O_5NwVy8L5M" },
+            { title: "24. Shang-Chi - Run It (DJ Snake)", url: "https://youtu.be/AVqJou2ngpM" },
+            { title: "25. Eternals Main Theme (Ramin Djawadi)", url: "https://youtu.be/ufqIG3JniFg" },
+            { title: "26. Moon Knight - A Man Without Love", url: "https://youtu.be/2nP3ElUtFDU" },
+            { title: "27. Ms. Marvel - Blinding Lights (The Weeknd)", url: "https://youtu.be/s6k0XBYjF1w" },
+            { title: "28. She-Hulk Main Theme", url: "https://youtu.be/9cCYxm_aBEg" },
+            { title: "29. Hawkeye - Save The City", url: "https://youtu.be/e3R9DOrpUDE" },
+            { title: "30. Falcon and the Winter Soldier - Louisiana Hero", url: "https://youtu.be/KieJPHRHlBc" },
+            { title: "31. X-Men 97 Animated Intro Theme", url: "https://youtu.be/fJQnsbvBcvI" },
+            { title: "32. Fantastic Four Theme (John Ottman)", url: "https://youtu.be/aaSayZhaCHs" },
+            { title: "33. Venom - Eminem", url: "https://youtu.be/8CdcCD5V-d8" },
+            { title: "34. Morbius - EKSE (Off The Meds)", url: "https://youtu.be/2TjozOBx_oc" },
+            { title: "35. Ghost Rider - Riders in the Sky", url: "https://youtu.be/1SmD6tIJu5c" },
+            { title: "36. Daredevil Main Title Theme", url: "https://youtu.be/zKNUN6B4MZA" },
+            { title: "37. The Punisher Main Title Theme", url: "https://youtu.be/h7BKs8d2Bvc" },
+            { title: "38. Jessica Jones Main Title Theme", url: "https://youtu.be/SL_DlSxmRkA" },
+            { title: "39. Luke Cage - Bring Da Ruckus (Wu-Tang Clan)", url: "https://youtu.be/tFNriiQZYmE" },
+            { title: "40. Iron Fist - So Fresh So Clean (OutKast)", url: "https://youtu.be/GrNZw0ZHvNI" },
+            { title: "41. Guardians Awesome Mix Vol. 1 - Come and Get Your Love", url: "https://youtu.be/RoR7wEEvIuo" },
+            { title: "42. Guardians Awesome Mix Vol. 2 - The Chain", url: "https://youtu.be/FhgFtXESdPk" },
+            { title: "43. Guardians Awesome Mix Vol. 3 - Dog Days Are Over", url: "https://youtu.be/iwgmTLc_YIk" },
+            { title: "44. Spider-Man (2002) Danny Elfman Main Titles", url: "https://youtu.be/Xke6p-LJSlY" },
+            { title: "45. Batman (1989) Danny Elfman Theme", url: "https://youtu.be/8JtDHoK9KL8" },
+            { title: "46. The Batman (2022) - Something In The Way", url: "https://youtu.be/Qm-eDEx5qaQ" },
+            { title: "47. Man of Steel - Flight (Hans Zimmer)", url: "https://youtu.be/w4OdIOGBW2Q" },
+            { title: "48. Wonder Woman - Is She With You?", url: "https://youtu.be/W3vri53VrTU" },
+            { title: "49. Justice League - Come Together (Gary Clark Jr)", url: "https://youtu.be/r7imYeuAfkg" },
+            { title: "50. Marvel Studios Fanfare (Michael Giacchino)", url: "https://youtu.be/CGLGMCUHkr4" },
+            { title: "51. Iron Man 2 - Shoot to Thrill (AC/DC)", url: "https://youtu.be/4LIIhSHgjTw" },
+            { title: "52. Iron Man 3 - Main Theme (Can You Dig It)", url: "https://youtu.be/Ido-a1W8sN8" }
+        ];
+
+        const legoArt = {
+            ironman: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M75,20 L125,20 L130,48 L70,48 Z" fill="#b91c1c"/><rect x="92" y="14" width="16" height="10" rx="3" fill="#facc15"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><rect x="79" y="62" width="17" height="12" rx="3" fill="#38bdf8"/><rect x="104" y="62" width="17" height="12" rx="3" fill="#38bdf8"/><circle cx="87" cy="68" r="2" fill="#000"/><circle cx="112" cy="68" r="2" fill="#000"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#dc2626"/><rect x="82" y="115" width="36" height="35" rx="6" fill="#facc15"/><circle cx="100" cy="132" r="10" fill="#38bdf8"/><circle cx="100" cy="132" r="5" fill="#ffffff"/></svg>`,
+            capamerica: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M72,22 L128,22 L125,48 L75,48 Z" fill="#1d4ed8"/><circle cx="100" cy="32" r="6" fill="#ffffff"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="3" fill="#000"/><circle cx="113" cy="68" r="3" fill="#000"/><path d="M92,78 Q100,86 108,78" stroke="#000" stroke-width="2.5" fill="none"/><path d="M85,58 L100,50 L115,58 L110,72 L90,72 Z" fill="#3b82f6"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#2563eb"/><rect x="85" y="115" width="30" height="40" rx="4" fill="#ffffff"/><path d="M100,118 L104,128 L114,128 L106,135 L109,145 L100,139 L91,145 L94,135 L86,128 L96,128 Z" fill="#ef4444"/></svg>`,
+            thor: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M48,35 Q100,15 152,35 L155,102 Q100,92 45,102 Z" fill="#facc15"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="3.5" fill="#000"/><circle cx="113" cy="68" r="3.5" fill="#000"/><path d="M90,80 Q100,88 110,80" stroke="#000" stroke-width="3" fill="none"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#1e293b"/><rect x="80" y="115" width="40" height="45" fill="#94a3b8"/><path d="M80,52 L95,38 L110,52 L95,66 Z" fill="#64748b"/></svg>`,
+            hulk: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect x="65" y="42" width="70" height="54" rx="16" fill="#22c55e"/><circle cx="85" cy="66" r="4.5" fill="#000"/><circle cx="115" cy="66" r="4.5" fill="#000"/><path d="M78,80 Q100,68 122,80" stroke="#000" stroke-width="4" fill="none"/><path d="M45,100 Q100,88 155,100 L148,178 Q100,188 52,178 Z" fill="#16a34a"/><rect x="82" y="125" width="36" height="28" rx="6" fill="#3b82f6"/></svg>`,
+            spiderman: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect x="70" y="48" width="60" height="48" rx="14" fill="#ef4444"/><polygon points="77,64 94,74 82,85" fill="#ffffff" stroke="#000" stroke-width="3"/><polygon points="123,64 106,74 118,85" fill="#ffffff" stroke="#000" stroke-width="3"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#ef4444"/><path d="M75,115 L125,115 M75,135 L125,135 M100,110 L100,165" stroke="#000" stroke-width="3"/></svg>`,
+            batman: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M70,22 L62,48 L85,42 L100,20 L115,42 L138,48 L130,22 Z" fill="#18181b"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="4" fill="#ffffff"/><circle cx="113" cy="68" r="4" fill="#ffffff"/><circle cx="87" cy="68" r="2" fill="#000"/><circle cx="113" cy="68" r="2" fill="#000"/><path d="M92,80 Q100,88 108,80" stroke="#000" stroke-width="2.5" fill="none"/><path d="M82,68 L100,52 L118,68 L112,82 L88,82 Z" fill="#09090b"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#18181b"/><ellipse cx="100" cy="132" rx="18" ry="12" fill="#facc15"/></svg>`,
+            superman: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M72,22 L128,22 L125,48 L75,48 Z" fill="#1d4ed8"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="3.5" fill="#000"/><circle cx="113" cy="68" r="3.5" fill="#000"/><path d="M92,80 Q100,88 108,80" stroke="#000" stroke-width="2.5" fill="none"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#2563eb"/><polygon points="88,118 112,118 106,150 94,150" fill="#dc2626"/><text x="91" y="142" font-size="22" font-weight="bold" fill="#facc15">S</text></svg>`,
+            wonderwoman: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M68,30 L132,30 L128,48 L72,48 Z" fill="#1d4ed8"/><circle cx="100" cy="38" r="5" fill="#facc15"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="3.5" fill="#000"/><circle cx="113" cy="68" r="3.5" fill="#000"/><path d="M92,80 Q100,88 108,80" stroke="#000" stroke-width="2.5" fill="none"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#dc2626"/><polygon points="90,122 110,122 105,150 95,150" fill="#facc15"/></svg>`,
+            flash: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M68,28 L60,46 L78,46 Z" fill="#facc15"/><path d="M132,28 L140,46 L122,46 Z" fill="#facc15"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#dc2626"/><circle cx="87" cy="68" r="3.5" fill="#fff"/><circle cx="113" cy="68" r="3.5" fill="#fff"/><circle cx="87" cy="68" r="2" fill="#000"/><circle cx="113" cy="68" r="2" fill="#000"/><path d="M92,80 Q100,88 108,80" stroke="#000" stroke-width="2.5" fill="none"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#dc2626"/><path d="M88,118 L112,118 L98,142 L115,142 L88,170 L96,145 L85,145 Z" fill="#facc15"/></svg>`,
+            wanda: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M82,24 L100,45 L118,24 L112,15 L100,20 L88,15 Z" fill="#dc2626"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="3.5" fill="#000"/><circle cx="113" cy="68" r="3.5" fill="#000"/><path d="M92,80 Q100,88 108,80" stroke="#000" stroke-width="2.5" fill="none"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#7f1d1d"/><circle cx="100" cy="135" r="10" fill="#dc2626"/></svg>`,
+            strange: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M68,26 Q100,14 132,26 L128,48 L72,48 Z" fill="#334155"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="3.5" fill="#000"/><circle cx="113" cy="68" r="3.5" fill="#000"/><path d="M85,82 L100,88 L115,82" stroke="#475569" stroke-width="2.5" fill="none"/><path d="M52,100 Q100,88 148,100 L142,174 Q100,184 58,174 Z" fill="#dc2626"/><path d="M72,106 L128,106 L122,168 L78,168 Z" fill="#1d4ed8"/><circle cx="100" cy="128" r="8" fill="#facc15" stroke="#b45309" stroke-width="2"/></svg>`,
+            panther: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M72,22 L66,46 L86,42 L100,24 L114,42 L134,46 L128,22 Z" fill="#1e1b4b"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#18181b"/><circle cx="87" cy="68" r="4" fill="#c084fc"/><circle cx="113" cy="68" r="4" fill="#c084fc"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#18181b"/><path d="M74,108 L100,145 L126,108" stroke="#a855f7" stroke-width="3" fill="none"/><circle cx="100" cy="145" r="7" fill="#c084fc"/></svg>`,
+            deadpool: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect x="70" y="48" width="60" height="48" rx="14" fill="#dc2626"/><ellipse cx="86" cy="70" rx="10" ry="7" fill="#18181b"/><ellipse cx="114" cy="70" rx="10" ry="7" fill="#18181b"/><circle cx="86" cy="70" r="3" fill="#fff"/><circle cx="114" cy="70" r="3" fill="#fff"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#b91c1c"/><rect x="82" y="114" width="36" height="46" rx="4" fill="#18181b"/><rect x="70" y="152" width="60" height="10" fill="#18181b"/><circle cx="100" cy="157" r="5" fill="#ef4444"/></svg>`,
+            wolverine: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M64,20 L74,48 L92,38 L100,22 L108,38 L126,48 L136,20 L128,50 L72,50 Z" fill="#eab308"/><rect x="70" y="48" width="60" height="48" rx="14" fill="#facc15"/><circle cx="87" cy="68" r="3.5" fill="#fff"/><circle cx="113" cy="68" r="3.5" fill="#fff"/><circle cx="87" cy="68" r="2" fill="#000"/><circle cx="113" cy="68" r="2" fill="#000"/><path d="M90,82 Q100,88 110,82" stroke="#000" stroke-width="2.5" fill="none"/><path d="M55,102 Q100,90 145,102 L140,172 Q100,182 60,172 Z" fill="#eab308"/><path d="M72,106 L86,168 M128,106 L114,168" stroke="#1e293b" stroke-width="6"/></svg>`
+        };
+
+        const heroesList = [
+            { name: "Lego Homem de Ferro", short: "Homem de Ferro", svg: legoArt.ironman, border: "#ef4444" },
+            { name: "Lego Capitão América", short: "Capitão América", svg: legoArt.capamerica, border: "#3b82f6" },
+            { name: "Lego Thor", short: "Thor", svg: legoArt.thor, border: "#fbbf24" },
+            { name: "Lego Hulk", short: "Hulk", svg: legoArt.hulk, border: "#22c55e" },
+            { name: "Lego Homem-Aranha", short: "Homem-Aranha", svg: legoArt.spiderman, border: "#ef4444" },
+            { name: "Lego Superman", short: "Superman", svg: legoArt.superman, border: "#2563eb" },
+            { name: "Lego Batman", short: "Batman", svg: legoArt.batman, border: "#64748b" },
+            { name: "Lego Mulher-Maravilha", short: "Mulher-Maravilha", svg: legoArt.wonderwoman, border: "#eab308" },
+            { name: "Lego The Flash", short: "Flash", svg: legoArt.flash, border: "#ef4444" },
+            { name: "Lego Wanda", short: "Wanda", svg: legoArt.wanda, border: "#dc2626" },
+            { name: "Lego Doutor Estranho", short: "Dr. Estranho", svg: legoArt.strange, border: "#10b981" },
+            { name: "Lego Pantera Negra", short: "Pantera Negra", svg: legoArt.panther, border: "#a855f7" },
+            { name: "Lego Deadpool", short: "Deadpool", svg: legoArt.deadpool, border: "#e11d48" },
+            { name: "Lego Wolverine", short: "Wolverine", svg: legoArt.wolverine, border: "#eab308" }
+        ];
+
+        let players = [
+            { id: 1, name: "Jogador 1", pifes: 0, espadas: 0, base: 10.00, heroIdx: 0 },
+            { id: 2, name: "Jogador 2", pifes: 0, espadas: 0, base: 10.00, heroIdx: 5 },
+            { id: 3, name: "Jogador 3", pifes: 0, espadas: 0, base: 10.00, heroIdx: 1 },
+            { id: 4, name: "Jogador 4", pifes: 0, espadas: 0, base: 10.00, heroIdx: 6 }
+        ];
+
+        const suits = [{ s: '♠', red: false }, { s: '♣', red: false }, { s: '♥', red: true }, { s: '♦', red: true }];
+        const vals = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+        function fmt(n) { return Number(n || 0).toFixed(2).replace('.', ','); }
+
+        function extractYoutubeId(url) {
+            const match = (url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+            return match ? match[1] : '';
+        }
+
+        function checkEnvironment() {
+            const warn = document.getElementById('file-protocol-warning');
+            if (warn && window.location.protocol === 'file:') {
+                warn.classList.remove('hidden');
+            }
+        }
+
+        function initAudioContext() {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            if (!audioCtx) audioCtx = new AudioContextClass();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+
+        function buildWavDataUri(frequency, duration, volume = 0.25) {
+            const key = `${frequency}-${duration}-${volume}`;
+            if (wavCache.has(key)) return wavCache.get(key);
+
+            const sampleRate = 22050;
+            const numSamples = Math.max(1, Math.floor(sampleRate * duration));
+            const buffer = new ArrayBuffer(44 + numSamples * 2);
+            const view = new DataView(buffer);
+
+            const writeStr = (offset, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + numSamples * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, numSamples * 2, true);
+
+            for (let i = 0; i < numSamples; i++) {
+                const t = i / sampleRate;
+                const envelope = Math.max(0, 1 - (i / numSamples));
+                const sample = Math.sin(2 * Math.PI * frequency * t) * volume * envelope;
+                view.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.floor(sample * 32767))), true);
+            }
+
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+            const uri = 'data:audio/wav;base64,' + btoa(binary);
+            wavCache.set(key, uri);
+            return uri;
+        }
+
+        function playHtmlAudioFallback(frequency, duration, volume = 0.22) {
+            try {
+                const audio = new Audio(buildWavDataUri(frequency, duration, volume));
+                audio.volume = Math.min(1, Math.max(0.05, volume));
+                audio.play().catch(() => {});
+            } catch (e) {}
+        }
+
+        function chooseMode(m) {
+            selectedMode = m;
+            document.getElementById('card-fichas').className = (m === 'fichas') ? 'mode-card active' : 'mode-card';
+            document.getElementById('card-lazer').className = (m === 'lazer') ? 'mode-card active' : 'mode-card';
+        }
+
+        function startGame() {
+            currentMode = selectedMode;
+            document.getElementById('setup-modal').classList.add('hidden');
+            document.getElementById('badge-mode').innerText = (currentMode === 'fichas') ? '🪙 Com Fichas' : '🎮 Apenas Lazer';
+            document.getElementById('fichas-panel').style.display = (currentMode === 'fichas') ? 'flex' : 'none';
+            checkEnvironment();
+            populateHeroSelect();
+            populatePlaylist();
+            renderPlayers();
+        }
+
+        function populatePlaylist() {
+            const select = document.getElementById('playlist-select');
+            select.innerHTML = '';
+            playlist.forEach((song, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.innerText = song.title;
+                select.appendChild(opt);
+            });
+            select.value = currentSongIndex;
+            applySongToInternalPlayer(false);
+        }
+
+        function applySongToInternalPlayer(autoPlay = true) {
+            const song = playlist[currentSongIndex] || playlist[0];
+            const frame = document.getElementById('yt-player-frame');
+            const fallbackLink = document.getElementById('fallback-yt-link');
+            const select = document.getElementById('playlist-select');
+            const feedback = document.getElementById('ai-feedback');
+            const videoId = extractYoutubeId(song.url);
+
+            if (select) select.value = currentSongIndex;
+            if (fallbackLink) fallbackLink.href = song.url;
+
+            if (frame && videoId) {
+                const autoplayParam = autoPlay ? 1 : 0;
+                const originParam = (window.location.origin && window.location.origin !== 'null')
+                    ? `&origin=${encodeURIComponent(window.location.origin)}`
+                    : '';
+                frame.src = `https://www.youtube.com/embed/${videoId}?autoplay=${autoplayParam}&rel=0&playsinline=1${originParam}`;
+            }
+
+            if (autoPlay && feedback) {
+                feedback.innerText = `🎵 Tocando no app: ${song.title}`;
+            }
+        }
+
+        function changeSong(idx) {
+            currentSongIndex = parseInt(idx) || 0;
+            applySongToInternalPlayer(true);
+        }
+
+        function prevSong() {
+            currentSongIndex = (currentSongIndex - 1 + playlist.length) % playlist.length;
+            applySongToInternalPlayer(true);
+        }
+
+        function nextSong() {
+            currentSongIndex = (currentSongIndex + 1) % playlist.length;
+            applySongToInternalPlayer(true);
+        }
+
+        function syncUnitValues(val, type) {
+            const num = Math.max(0, parseFloat(val.toString().replace(',', '.')) || 0);
+            if (type === 'pife') {
+                pifeUnit = num;
+                document.getElementById('lbl-pife').innerText = fmt(num);
+            } else {
+                espadaUnit = num;
+                document.getElementById('lbl-espada').innerText = fmt(num);
+            }
+            renderPlayers();
+        }
+
+        function playTone(frequency, type, duration, volume = 0.2, force = false) {
+            if (!force && !soundEffectsEnabled) return;
+            playHtmlAudioFallback(frequency, Math.min(0.45, duration), Math.min(0.28, volume));
+            const ctx = initAudioContext();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+                gain.gain.setValueAtTime(0.001, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + duration + 0.02);
+            } catch (e) {}
+        }
+
+        function playBeep(frequency, type, duration) {
+            playTone(frequency, type, duration, 0.2, false);
+        }
+
+        function playSuccessSound() {
+            playBeep(523.25, 'triangle', 0.14);
+            setTimeout(() => playBeep(659.25, 'triangle', 0.14), 130);
+            setTimeout(() => playBeep(783.99, 'triangle', 0.28), 260);
+        }
+
+        function toggleSoundEffects() {
+            soundEffectsEnabled = !soundEffectsEnabled;
+            const btn = document.getElementById('btn-toggle-sound');
+            btn.innerText = soundEffectsEnabled ? "🔊 Sons de Pontuação: ON" : "🔊 Sons de Pontuação: OFF";
+            btn.style.background = soundEffectsEnabled ? "#334155" : "#991b1b";
+            if (soundEffectsEnabled) {
+                playTone(660, 'sine', 0.16, 0.22, true);
+            }
+        }
+
+        function toggleGauntletMenu() {
+            const menu = document.getElementById('gauntlet-dropdown');
+            menu.classList.toggle('hidden');
+        }
+
+        function toggleImages() {
+            showImages = !showImages;
+            const btn = document.getElementById('btn-toggle-img');
+            btn.innerText = showImages ? "🧱 LEGO Rostos: ON" : "🧱 LEGO Rostos: OFF";
+            btn.style.background = showImages ? "#334155" : "#991b1b";
+            renderPlayers();
+        }
+
+        function populateHeroSelect() {
+            const select = document.getElementById('hero-select');
+            select.innerHTML = '';
+            heroesList.forEach((h, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.innerText = h.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function openHeroModal(id) {
+            editingPlayerId = id;
+            const p = players.find(x => x.id === id);
+            if (p) document.getElementById('hero-select').value = p.heroIdx;
+            document.getElementById('hero-modal').classList.remove('hidden');
+        }
+
+        function saveHeroSelection() {
+            const p = players.find(x => x.id === editingPlayerId);
+            if (p) p.heroIdx = parseInt(document.getElementById('hero-select').value) || 0;
+            document.getElementById('hero-modal').classList.add('hidden');
+            renderPlayers();
+        }
+
+        function closeHeroModal() { document.getElementById('hero-modal').classList.add('hidden'); }
+
+        function changePlayerCount(val) {
+            const n = parseInt(val) || 2;
+            document.getElementById('player-count-menu').value = n;
+            while (players.length < n) {
+                const id = players.length + 1;
+                players.push({ id, name: "Jogador " + id, pifes: 0, espadas: 0, base: 10.00, heroIdx: (id - 1) % heroesList.length });
+            }
+            while (players.length > n) players.pop();
+            renderPlayers();
+        }
+
+        function updateName(id, val) { const p = players.find(x => x.id === id); if (p) p.name = val; }
+
+        function updateBase(id, val) {
+            const p = players.find(x => x.id === id);
+            if (p) {
+                p.base = Math.max(0, parseFloat(val.toString().replace(',', '.')) || 0);
+                playBeep(350, 'sine', 0.08);
+                renderPlayers();
+            }
+        }
+
+        function modBalance(id, delta) {
+            const p = players.find(x => x.id === id);
+            if (p) {
+                p.base = Math.max(0, +(p.base + delta).toFixed(2));
+                playSuccessSound();
+                renderPlayers();
+            }
+        }
+
+        function modScore(id, field, delta) {
+            const p = players.find(x => x.id === id);
+            if (p) {
+                p[field] = Math.max(0, p[field] + delta);
+                if (delta > 0) playSuccessSound(); else playBeep(200, 'sawtooth', 0.1);
+                renderPlayers();
+            }
+        }
+
+        function calcTotal(p) { return +(p.base + (p.pifes * pifeUnit) + (p.espadas * espadaUnit)).toFixed(2); }
+
+        function getLeader() {
+            let maxP = -1, maxE = -1;
+            players.forEach(p => {
+                if (p.pifes > maxP) { maxP = p.pifes; maxE = p.espadas; }
+                else if (p.pifes === maxP && p.espadas > maxE) { maxE = p.espadas; }
+            });
+            return { maxP, maxE };
+        }
+
+        function speak(text) {
+            playTone(587.33, 'sine', 0.16, 0.18, true);
+            const feedback = document.getElementById('ai-feedback');
+            if (!('speechSynthesis' in window)) {
+                feedback.innerText = `🗣️ IA: "${text}"`;
+                return;
+            }
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                const voices = window.speechSynthesis.getVoices();
+                const ptVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+                if (ptVoice) utterance.voice = ptVoice;
+                utterance.lang = 'pt-BR';
+                utterance.rate = 1.02;
+                utterance.volume = 1.0;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {}
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        function testVoice() {
+            const msg = "Olá! A voz da inteligência artificial está ativa e pronta para a partida!";
+            document.getElementById('ai-feedback').innerText = `🗣️ ${msg}`;
+            speak(msg);
+        }
+
+        function startVoiceRecognition() {
+            const feedback = document.getElementById('ai-feedback');
+            const micBtn = document.getElementById('btn-mic');
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                feedback.innerText = "❌ Seu navegador não suporta microfone na web. Digite o comando ao lado!";
+                return;
+            }
+
+            if (window.location.protocol === 'file:') {
+                feedback.innerText = "⚠️ Microfone bloqueado em arquivo local (file://). Abra pelo link HTTPS do GitHub Pages ou digite ao lado!";
+            }
+
+            try {
+                if (recognitionInstance) {
+                    try { recognitionInstance.stop(); } catch (e) {}
+                }
+                recognitionInstance = new SpeechRecognition();
+                recognitionInstance.lang = 'pt-BR';
+                recognitionInstance.interimResults = false;
+                recognitionInstance.maxAlternatives = 1;
+
+                recognitionInstance.onstart = () => {
+                    micBtn.classList.add('listening');
+                    feedback.innerText = "🎙️ Ouvindo... Fale algo como 'Flash ganhou espada'!";
+                };
+
+                recognitionInstance.onresult = (event) => {
+                    const speechToText = event.results[0][0].transcript;
+                    document.getElementById('ai-input').value = speechToText;
+                    processAI(speechToText);
+                };
+
+                recognitionInstance.onerror = (event) => {
+                    micBtn.classList.remove('listening');
+                    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                        feedback.innerText = "❌ Permissão do microfone negada ou bloqueada em file://. Abra no GitHub Pages (https://) ou digite!";
+                    } else if (event.error === 'no-speech') {
+                        feedback.innerText = "❌ Nenhuma fala detectada. Tente falar novamente ou digite!";
+                    } else {
+                        feedback.innerText = `❌ Microfone indisponível (${event.error}). Digite seu comando ao lado!`;
+                    }
+                };
+
+                recognitionInstance.onend = () => {
+                    micBtn.classList.remove('listening');
+                };
+
+                recognitionInstance.start();
+            } catch (e) {
+                micBtn.classList.remove('listening');
+                feedback.innerText = "❌ Não foi possível iniciar o microfone. Digite seu comando ao lado!";
+            }
+        }
+
+        function processAI(textInput) {
+            const feedback = document.getElementById('ai-feedback');
+            const text = (textInput || '').toLowerCase().trim();
+            if (!text) return;
+
+            let targetPlayer = null;
+            let field = null;
+            let delta = 1;
+
+            if (text.includes('perdeu') || text.includes('tirar') || text.includes('menos')) delta = -1;
+
+            if (text.includes('pife')) field = 'pifes';
+            else if (text.includes('espada')) field = 'espadas';
+
+            players.forEach(p => {
+                const hero = heroesList[p.heroIdx];
+                if (text.includes(p.name.toLowerCase()) || text.includes(hero.name.toLowerCase()) || text.includes(hero.short.toLowerCase())) {
+                    targetPlayer = p;
+                }
+            });
+
+            if (targetPlayer && field) {
+                targetPlayer[field] = Math.max(0, targetPlayer[field] + delta);
+                const heroName = heroesList[targetPlayer.heroIdx].short;
+                const msg = `Parabéns ${heroName}! Placar atualizado com sucesso!`;
+
+                feedback.innerText = `✔ IA: ${msg}`;
+                playSuccessSound();
+                speak(msg);
+                document.getElementById('ai-input').value = '';
+                renderPlayers();
+            } else {
+                const errorMsg = "Não entendi. Diga por exemplo: Flash ganhou espada!";
+                feedback.innerText = `❌ ${errorMsg}`;
+                speak(errorMsg);
+            }
+        }
+
+        function renderPlayers() {
+            const grid = document.getElementById('players-grid');
+            grid.innerHTML = '';
+            const leader = getLeader();
+            const isFichas = (currentMode === 'fichas');
+
+            players.forEach(p => {
+                const isLead = (leader.maxP >= 0 && p.pifes === leader.maxP && p.espadas === leader.maxE && (p.pifes > 0 || p.espadas > 0));
+                const hero = heroesList[p.heroIdx] || heroesList[0];
+                const card = document.createElement('div');
+                card.className = 'player-card' + (isLead ? ' leader' : '');
+                card.style.borderColor = hero.border;
+
+                let balHTML = '';
+                if (isFichas) {
+                    balHTML = `<div class="balance-bar">
+                        <div class="balance-top-row">
+                            <div>
+                                <span style="font-size: 9px; color: #94a3b8; display: block;">TOTAL: <strong style="color:#38bdf8">${fmt(calcTotal(p))}</strong></span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:4px;">
+                                <span style="font-size:10px; color:#94a3b8;">Base:</span>
+                                <input type="number" step="0.10" class="base-input" value="${p.base.toFixed(2)}" onchange="updateBase(${p.id}, this.value)">
+                            </div>
+                        </div>
+                        <div class="bal-btns">
+                            <button type="button" class="btn-bal-minus" onclick="modBalance(${p.id}, -1)">-1</button>
+                            <button type="button" class="btn-bal-minus" onclick="modBalance(${p.id}, -0.25)">-0,25</button>
+                            <button type="button" class="btn-bal-minus" onclick="modBalance(${p.id}, -0.10)">-0,10</button>
+                            <button type="button" class="btn-bal-plus" onclick="modBalance(${p.id}, 0.10)">+0,10</button>
+                            <button type="button" class="btn-bal-plus" onclick="modBalance(${p.id}, 0.25)">+0,25</button>
+                            <button type="button" class="btn-bal-plus" onclick="modBalance(${p.id}, 1)">+1</button>
+                        </div>
+                    </div>`;
+                }
+
+                const avatarHTML = showImages ? `<div class="player-avatar-bg">${hero.svg}</div>` : '';
+
+                card.innerHTML = `
+                    ${avatarHTML}
+                    <div class="hero-tag">${hero.short}</div>
+
+                    <div class="player-left-panel">
+                        <div class="player-top">
+                            <div class="name-row">
+                                <input type="text" class="player-name-input" value="${p.name}" oninput="updateName(${p.id}, this.value)">
+                                ${isLead ? '<span style="font-size: 18px;">👑</span>' : ''}
+                            </div>
+                            <button type="button" class="btn-hero-open" onclick="openHeroModal(${p.id})">🧱 Trocar LEGO</button>
+                        </div>
+
+                        ${balHTML}
+
+                        <div class="counters-row">
+                            <div class="counter-box">
+                                <button type="button" class="btn-minus-score" onclick="modScore(${p.id}, 'pifes', -1)">-1</button>
+                                <span style="font-size: 10px; color: #38bdf8; font-weight: 700;">PIFES</span>
+                                <span class="score-num">${p.pifes}</span>
+                                <button type="button" class="btn-plus-score" onclick="modScore(${p.id}, 'pifes', 1)">+1 Pife</button>
+                            </div>
+                            <div class="counter-box">
+                                <button type="button" class="btn-minus-score" onclick="modScore(${p.id}, 'espadas', -1)">-1</button>
+                                <span style="font-size: 10px; color: #38bdf8; font-weight: 700;">ESPADAS</span>
+                                <span class="score-num">${p.espadas}</span>
+                                <button type="button" class="btn-plus-score" onclick="modScore(${p.id}, 'espadas', 1)">+1 Espada</button>
+                            </div>
+                        </div>
+                    </div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function drawCard() {
+            const suit = suits[Math.floor(Math.random() * suits.length)];
+            const val = vals[Math.floor(Math.random() * vals.length)];
+            historyCards.unshift({ val, suit });
+            if (historyCards.length > 10) historyCards.pop();
+            rodada++;
+            document.getElementById('rodada-title').innerText = 'Rodada ' + rodada;
+            playBeep(650, 'sine', 0.15);
+            const colorClass = suit.red ? 'red-suit' : 'black-suit';
+            document.getElementById('c-top').innerText = val;
+            document.getElementById('c-mid').innerText = suit.s;
+            document.getElementById('c-bot').innerText = val;
+            document.getElementById('c-top').className = colorClass;
+            document.getElementById('c-mid').className = colorClass;
+            document.getElementById('c-bot').className = colorClass;
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('hist-list');
+            document.getElementById('hist-count').innerText = historyCards.length + ' sorteadas';
+            if (historyCards.length === 0) { list.innerHTML = '<span style="font-size: 12px; color: #64748b;">Nenhuma carta sorteada.</span>'; return; }
+            list.innerHTML = '';
+            historyCards.forEach(c => {
+                const span = document.createElement('span');
+                span.className = 'history-chip ' + (c.suit.red ? 'red-suit' : 'black-suit');
+                span.innerText = c.val + ' ' + c.suit.s;
+                list.appendChild(span);
+            });
+        }
+
+        function openPodium() {
+            const sorted = [...players].sort((a, b) => b.pifes !== a.pifes ? b.pifes - a.pifes : b.espadas - a.espadas);
+            const list = document.getElementById('podium-list');
+            list.innerHTML = '';
+            const isFichas = (currentMode === 'fichas');
+            sorted.forEach((p, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '#' + (idx + 1);
+                const item = document.createElement('div');
+                item.className = 'podium-item' + (idx === 0 ? ' first' : '');
+                item.innerHTML = `<span style="font-size: 22px; width: 32px; text-align: center;">${medal}</span>
+                    <div>
+                        <strong style="font-size: 14px; color: #fff;">${p.name}</strong>
+                        <div style="font-size: 12px; color: #94a3b8;">${p.pifes} Pifes • ${p.espadas} Espadas</div>
+                        ${isFichas ? `<div style="font-size: 12px; color: #38bdf8; font-weight: 700;">Saldo: ${fmt(calcTotal(p))} pts</div>` : ''}
+                    </div>`;
+                list.appendChild(item);
+            });
+            playSuccessSound();
+            speak("Parabéns aos vencedores do pódio!");
+            document.getElementById('podium-modal').classList.remove('hidden');
+        }
+
+        function closePodium() { document.getElementById('podium-modal').classList.add('hidden'); }
+
+        function resetGame() {
+            if (confirm("Reiniciar a partida e zerar os pontos?")) {
+                players.forEach(p => { p.pifes = 0; p.espadas = 0; p.base = 10.00; });
+                rodada = 1; historyCards = [];
+                document.getElementById('rodada-title').innerText = 'Rodada 1';
+                document.getElementById('podium-modal').classList.add('hidden');
+                document.getElementById('gauntlet-dropdown').classList.add('hidden');
+                document.getElementById('setup-modal').classList.remove('hidden');
+                renderHistory();
+                renderPlayers();
+            }
+        }
+
+        window.onclick = function(event) {
+            if (!event.target.closest('.gauntlet-container')) {
+                document.getElementById('gauntlet-dropdown').classList.add('hidden');
+            }
+        }
+
+        checkEnvironment();
+        populateHeroSelect();
+        populatePlaylist();
+        renderPlayers();
+    </script>
+</body>
+</html>
